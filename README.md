@@ -5,6 +5,12 @@ Flask + SQLite, pensado primero para el celular.
 
 🌐 **[produccioneschafas.com](https://produccioneschafas.com)**
 
+![Inventario](capturas/inventario.jpg)
+
+| Reservar | Reportes |
+|---|---|
+| ![Reservar](capturas/reservar.jpg) | ![Reportes](capturas/reportes.jpg) |
+
 - **Reserva pública** con QR: servicio, profesional, hora y confirmar.
 - **Caja:** quién cobró, cuándo, cuánto y cómo pagó; corte del día.
 - **Inventario que detecta fugas:** cada movimiento tiene tipo, dueño y hora, y el conteo
