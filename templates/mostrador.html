@@ -1,0 +1,72 @@
+{% extends "interno.html" %}
+{% block titulo %}Cobro de mostrador · {{ ajustes.nombre }}{% endblock %}
+
+{% block contenido %}
+  <a href="{{ url_for('agenda.inicio') }}" class="btn-circulo" style="margin-bottom:16px">&larr;</a>
+  <h1>Cobrar sin cita</h1>
+  <p class="meta" style="margin-top:-14px; margin-bottom:20px">
+    Llegó, se le atendió, se le cobra. No hace falta inventarle una reserva.
+  </p>
+
+  <form method="post">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <div class="card">
+      <h3>¿Qué se le hizo?</h3>
+      {% for s in servicios %}
+        <label class="fila" style="padding:10px 0; cursor:pointer">
+          <input type="checkbox" name="servicios" value="{{ s.id }}"
+                 style="width:auto; flex:none">
+          <span class="crece">
+            <strong>{{ s.nombre }}</strong>
+            <div class="meta">{{ s.duracion_texto }}</div>
+          </span>
+          <span class="precio nowrap">{{ s.precio_centavos|mxn }}</span>
+        </label>
+      {% endfor %}
+      {% if not servicios %}
+        <div class="vacio">No hay servicios dados de alta.</div>
+      {% endif %}
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <div class="campo">
+        <label for="barbero">¿Quién lo atendió?</label>
+        <select id="barbero" name="barbero">
+          <option value="">Yo ({{ usuario.nombre }})</option>
+          {% for b in barberos %}
+            <option value="{{ b.id }}">{{ b.nombre }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="dos-columnas">
+        <div class="campo">
+          <label for="nombre">Cliente <span class="meta">(opcional)</span></label>
+          <input type="text" id="nombre" name="nombre" placeholder="Como se llame">
+        </div>
+        <div class="campo">
+          <label for="telefono">WhatsApp <span class="meta">(opcional)</span></label>
+          <input type="tel" id="telefono" name="telefono" inputmode="tel">
+          <div class="ayuda">Si lo pones, se le arma su historial de visitas.</div>
+        </div>
+      </div>
+
+      <div class="dos-columnas">
+        <div class="campo">
+          <label for="cobrado">¿Cuánto cobraste? <span class="meta">(vacío = precio de lista)</span></label>
+          <input type="text" id="cobrado" name="cobrado" inputmode="decimal">
+        </div>
+        <div class="campo">
+          <label for="metodo_pago">¿Cómo pagó?</label>
+          <select id="metodo_pago" name="metodo_pago">
+            {% for m in metodos %}
+              <option value="{{ m }}">{{ etiquetas_pago[m] }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <button class="btn btn-negro btn-bloque" type="submit">Registrar el cobro</button>
+    </div>
+  </form>
+{% endblock %}

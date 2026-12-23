@@ -1,0 +1,40 @@
+{% extends "base_publico.html" %}
+{% block titulo %}Servicios y precios · {{ ajustes.nombre }}{% endblock %}
+
+{% block cuerpo %}
+<main class="contenedor-medio">
+  <a href="{{ url_for('reservas.portada') }}" class="btn-circulo" style="margin-bottom:16px">&larr;</a>
+  <h1>Servicios y precios</h1>
+
+  {% for s in servicios %}
+    <div class="card">
+      <div class="fila" style="align-items:flex-start">
+        {% if s.foto %}
+          <img class="miniatura" src="{{ url_for('static', filename='uploads/' ~ s.foto) }}" alt="">
+        {% endif %}
+        <div class="crece">
+          <div class="titulo-servicio">{{ s.nombre }}</div>
+          <div class="meta">{{ s.meta_texto }}</div>
+          <div class="precio" style="margin-top:10px">{{ s.precio_centavos|mxn }}</div>
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+
+  {% if barberos %}
+    <h2 style="margin-top:30px">El equipo</h2>
+    {% for b in barberos %}
+      <div class="card fila">
+        <span class="avatar avatar-lg">{{ b.iniciales }}</span>
+        <div class="crece">
+          <strong>{{ b.nombre }}</strong>
+          <div class="meta">{{ b.puesto }}</div>
+        </div>
+      </div>
+    {% endfor %}
+  {% endif %}
+
+  <a class="btn btn-negro btn-bloque" style="margin-top:26px"
+     href="{{ url_for('reservas.servicios') }}">Reservar una cita &rarr;</a>
+</main>
+{% endblock %}

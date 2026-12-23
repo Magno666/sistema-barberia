@@ -1,0 +1,24 @@
+{% extends "interno.html" %}
+{% block titulo %}Código QR · {{ ajustes.nombre }}{% endblock %}
+
+{% block contenido %}
+  <a href="{{ url_for('negocio.inicio') }}" class="btn-circulo" style="margin-bottom:16px">&larr;</a>
+  <h1>Código QR</h1>
+  <p class="meta" style="margin-top:-14px; margin-bottom:22px">
+    Imprímelo y pégalo en la barbería. El cliente lo escanea y llega directo a reservar.
+  </p>
+
+  <div class="card" style="text-align:center">
+    <img src="{{ url_for('negocio.qr_png') }}" alt="Código QR"
+         style="width:100%; max-width:300px; border-radius:var(--r-chico)">
+    <p class="meta" style="margin-top:14px">Apunta a <code>{{ url_sitio }}</code></p>
+    <a class="btn btn-negro btn-bloque" style="margin-top:14px"
+       href="{{ url_for('negocio.qr_png') }}" download>Descargar PNG</a>
+  </div>
+
+  <div class="aviso aviso-ok" style="margin-top:18px">
+    El QR codifica la dirección con la que se está sirviendo el sitio en este
+    momento. Cuando esto viva en su dominio real, vuelve aquí y descárgalo otra
+    vez: apuntará solo, sin que nadie toque código.
+  </div>
+{% endblock %}

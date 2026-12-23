@@ -1,0 +1,147 @@
+{% extends "interno.html" %}
+{% block titulo %}Agenda · {{ ajustes.nombre }}{% endblock %}
+
+{% block contenido %}
+  <div class="entre" style="margin-bottom:14px">
+    <h1 style="margin:0">Agenda</h1>
+    <a href="{{ url_for('agenda.mostrador') }}" class="btn btn-negro btn-chico nowrap">
+      + Cobrar sin cita
+    </a>
+  </div>
+
+  {% if cobrado_hoy is not none %}
+    <a class="card metrica card-enlace" href="{{ url_for('reportes.inicio', rango='hoy') }}"
+       style="margin-bottom:14px">
+      <div class="numero">{{ cobrado_hoy|mxn }}</div>
+      <div class="rotulo">Cobrado hoy · servicios y producto</div>
+    </a>
+  {% endif %}
+
+  {% if pendientes %}
+    {# Lo que ya pasó y nadie cobró ni marcó. Cada una es dinero que entró a la
+       barbería y no está en ningún lado. Va arriba y en rojo a propósito. #}
+    <div class="card banner" style="background:var(--rojo-suave); border-color:var(--rojo)">
+      <strong>{{ pendientes|length }} cita(s) sin cerrar</strong>
+      <div class="meta">Ya pasaron y nadie las cobró ni las marcó.</div>
+    </div>
+    {% for c in pendientes %}
+      <div class="card">
+        <div class="entre" style="align-items:flex-start">
+          <div class="crece">
+            <strong>{{ c.inicio|fecha_larga }} · {{ c.inicio|hora }}</strong>
+            <div>{{ c.cliente.nombre }}</div>
+            <div class="meta">{{ c.nombres_servicios }}
+              {% if c.barbero %} · {{ c.barbero.nombre }}{% endif %}</div>
+          </div>
+          <span class="precio nowrap">{{ c.total_centavos|mxn }}</span>
+        </div>
+        <div class="fila" style="margin-top:12px; justify-content:flex-end">
+          <a class="btn btn-negro btn-chico"
+             href="{{ url_for('agenda.cobrar', cita_id=c.id) }}">Cobrar</a>
+          <form method="post" action="{{ url_for('agenda.no_llego', cita_id=c.id) }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button class="btn btn-linea btn-chico" type="submit">No llegó</button>
+          </form>
+        </div>
+      </div>
+    {% endfor %}
+    <div class="divisor" style="margin:24px 0"></div>
+  {% endif %}
+
+  <div class="entre" style="margin-bottom:16px">
+    <a href="{{ url_for('agenda.inicio', dia=ayer.isoformat(), barbero=filtro_barbero) }}"
+       class="btn-circulo">&larr;</a>
+    <div style="text-align:center">
+      <strong>{{ dia|fecha_larga }}</strong>
+      {% if dia != hoy %}
+        <div class="meta">
+          <a href="{{ url_for('agenda.inicio', barbero=filtro_barbero) }}">Ir a hoy</a>
+        </div>
+      {% endif %}
+    </div>
+    <a href="{{ url_for('agenda.inicio', dia=manana.isoformat(), barbero=filtro_barbero) }}"
+       class="btn-circulo">&rarr;</a>
+  </div>
+
+  {% if usuario.es_dueno %}
+    <div class="filtros" style="margin-bottom:20px">
+      <a href="{{ url_for('agenda.inicio', dia=dia.isoformat()) }}"
+         class="pill {{ 'pill-violeta' if not filtro_barbero else 'pill-gris' }}">Todos</a>
+      {% for b in barberos %}
+        <a href="{{ url_for('agenda.inicio', dia=dia.isoformat(), barbero=b.id) }}"
+           class="pill {{ 'pill-violeta' if filtro_barbero == b.id else 'pill-gris' }}">{{ b.nombre }}</a>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  {% if not activas %}
+    <div class="vacio">Ninguna cita este día.</div>
+  {% endif %}
+
+  {% for c in citas %}
+    <div class="card {{ 'apagada' if c.estado in ('cancelada', 'no_llego') }}">
+      <div class="entre" style="align-items:flex-start">
+        <div class="crece">
+          <strong style="font-size:17px">{{ c.inicio|hora }}–{{ c.fin|hora }}</strong>
+          {% if c.estado == 'atendida' %}
+            <span class="pill pill-verde">Cobrada {{ c.cobrado_centavos|mxn }}</span>
+          {% elif c.estado == 'no_llego' %}
+            <span class="pill pill-ambar">No llegó</span>
+          {% elif c.estado == 'cancelada' %}
+            <span class="pill pill-gris">Cancelada</span>
+          {% endif %}
+          {% if c.sin_cita %}<span class="pill pill-gris">Mostrador</span>{% endif %}
+          <div style="margin-top:4px">{{ c.cliente.nombre }}</div>
+          <div class="meta">
+            {% if c.cliente.telefono %}{{ c.cliente.telefono }} · {% endif %}
+            {{ c.barbero.nombre if c.barbero else 'Sin asignar' }}
+          </div>
+          <div class="meta" style="margin-top:6px">
+            {{ c.servicios|map(attribute='servicio.nombre')|join(' + ') }}
+          </div>
+          {% if c.notas %}<div class="meta" style="margin-top:4px">“{{ c.notas }}”</div>{% endif %}
+        </div>
+        <span class="precio nowrap">{{ c.total_centavos|mxn }}</span>
+      </div>
+
+      {% if c.estado == 'confirmada' %}
+        {# El botón de Cobrar va AQUÍ, no sólo en el bloque de pendientes: un
+           corte de 10:00 a 11:00 que se acabó a las 10:40 no se podía cobrar
+           hasta las 11:00, y el barbero terminaba duplicando la venta en
+           mostrador. Cancelar sólo sale mientras siga confirmada: en una
+           cobrada el botón fallaba siempre. #}
+        <div class="fila" style="margin-top:12px; justify-content:flex-end; flex-wrap:wrap">
+          {% if c.cliente.telefono %}
+            <a class="btn btn-linea btn-chico"
+               href="https://wa.me/52{{ c.cliente.telefono|replace(' ', '') }}">WhatsApp</a>
+          {% endif %}
+          <form method="post" action="{{ url_for('agenda.cancelar', cita_id=c.id) }}">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button class="btn btn-linea btn-chico" type="submit">Cancelar</button>
+          </form>
+          {# Sólo si ya empezó. Ofrecerlo en una cita de la semana que viene
+             hacía que un toque mal dado la marcara cobrada con la fecha de
+             hoy: entraba al corte de hoy, desaparecía de la agenda, y
+             `cancelar` ya se negaba a deshacerlo. #}
+          {% if c.inicio <= ahora_local %}
+            <a class="btn btn-negro btn-chico"
+               href="{{ url_for('agenda.cobrar', cita_id=c.id) }}">Cobrar</a>
+          {% endif %}
+        </div>
+      {% elif c.cobrada %}
+        <div class="meta" style="margin-top:10px">
+          {{ c.etiqueta_pago }}
+          {%- if c.cobrado_por %} · cobró {{ c.cobrado_por.nombre }}{% endif %}
+          {%- if c.descuento_centavos %}
+            · <span style="color:var(--ambar)">descuento {{ c.descuento_centavos|mxn }}</span>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+  {% endfor %}
+
+  {% if usuario.es_dueno %}
+    <a href="{{ url_for('agenda.bloqueos') }}" class="btn btn-linea btn-bloque"
+       style="margin-top:22px">Bloquear horas &rarr;</a>
+  {% endif %}
+{% endblock %}

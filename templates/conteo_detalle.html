@@ -1,0 +1,108 @@
+{% extends "interno.html" %}
+{% block titulo %}Conteo #{{ conteo.id }}{% endblock %}
+
+{% block contenido %}
+  <a href="{{ url_for('inventario.conteo') }}" class="btn-circulo" style="margin-bottom:16px">&larr;</a>
+
+  <div class="entre" style="margin-bottom:6px">
+    <h1 style="margin:0">Conteo #{{ conteo.id }}</h1>
+    <span class="pill {{ 'pill-gris' if conteo.cerrado else 'pill-violeta' }} nowrap">
+      {{ 'Cerrado' if conteo.cerrado else 'Abierto' }}
+    </span>
+  </div>
+  <p class="meta" style="margin-bottom:22px">
+    Abrió {{ conteo.abierto_por.nombre }} · {{ conteo.abierto_en|fecha }}
+    {% if conteo.cerrado %}<br>Cerró {{ conteo.cerrado_por.nombre }} · {{ conteo.cerrado_en|fecha }}{% endif %}
+  </p>
+
+  {% if conteo.cerrado and usuario.ve_dinero %}
+    <div class="card metrica" style="margin-bottom:20px">
+      <div class="numero" style="color:{{ 'var(--rojo)' if conteo.faltante_centavos else 'var(--verde)' }}">
+        {{ conteo.faltante_centavos|mxn }}
+      </div>
+      <div class="rotulo">Faltante detectado</div>
+    </div>
+
+    {% if conteo.lineas_con_faltante %}
+      <h2>Qué se fuga más</h2>
+      {% for l in conteo.lineas_con_faltante %}
+        <div class="card entre">
+          <div>
+            <strong>{{ l.producto.nombre }}</strong>
+            <div class="meta">sistema {{ l.referencia }} · real {{ l.contado }}
+              · faltan {{ -l.diferencia }}</div>
+          </div>
+          <span class="precio nowrap" style="color:var(--rojo)">−{{ l.faltante_centavos|mxn }}</span>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endif %}
+
+  {% if not conteo.cerrado %}
+    {# CONTEO A CIEGAS: mientras se cuenta NO se enseña lo que dice el sistema.
+       Si aparece "40" junto a la casilla, quien cuenta teclea 40 y ya —
+       sobre todo si es justo quien se está llevando el producto. El número
+       del sistema se revela al cerrar, que es cuando ya no puede influir. #}
+    <div class="aviso aviso-ok">
+      Cuenta lo que hay <strong>de verdad</strong> en el estante. A propósito no
+      te enseñamos lo que dice el sistema: la comparación sale al cerrar.
+      <br><br>
+      La barbería puede seguir vendiendo mientras cuentas: lo que se registre
+      con nombre <strong>no se cuenta como faltante</strong>.
+    </div>
+
+    <form method="post">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      {% for l in conteo.lineas %}
+        <div class="card entre">
+          <div class="crece">
+            <strong>{{ l.producto.nombre }}</strong>
+            <div class="meta">{{ l.producto.categoria }} · en {{ l.producto.unidad }}</div>
+          </div>
+          <input type="number" name="contado_{{ l.id }}" min="0" inputmode="numeric"
+                 style="width:96px; text-align:center"
+                 value="{{ l.contado if l.contado is not none else '' }}"
+                 placeholder="—">
+        </div>
+      {% endfor %}
+
+      <button class="btn btn-negro btn-bloque" type="submit" style="margin-top:16px">
+        Guardar lo contado
+      </button>
+    </form>
+
+    {% if usuario.es_dueno %}
+      <form method="post" action="{{ url_for('inventario.conteo_cerrar', cid=conteo.id) }}"
+            style="margin-top:12px">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <button class="btn btn-violeta btn-bloque" type="submit">
+          Cerrar conteo y ver el faltante
+        </button>
+      </form>
+      <p class="meta" style="margin-top:10px">
+        Al cerrar, el stock se ajusta a la realidad <strong>y</strong> queda
+        registrado el faltante con tu nombre. La evidencia no se borra.
+      </p>
+    {% endif %}
+  {% else %}
+    <h2 style="margin-top:28px">Detalle</h2>
+    {% for l in conteo.lineas %}
+      <div class="card entre">
+        <div class="crece">
+          <strong>{{ l.producto.nombre }}</strong>
+          {# Contra la foto DEL CIERRE, que es contra la que se calcula la
+             diferencia. Enseñar aquí la de apertura hacía que la fila se
+             contradijera sola: "sistema 40 · contado 39" con un badge de 0. #}
+          <div class="meta">sistema {{ l.referencia }} · contado {{ l.contado }}</div>
+          {% if l.movido_durante_el_conteo %}
+            <div class="meta">al abrir había {{ l.stock_sistema }};
+              {{ '%+d'|format(l.movido_durante_el_conteo) }} registrados mientras contabas</div>
+          {% endif %}
+        </div>
+        <span class="pill {{ 'pill-rojo' if l.diferencia < 0 else ('pill-ambar' if l.diferencia > 0 else 'pill-verde') }} nowrap">
+          {{ '+' if l.diferencia > 0 else '' }}{{ l.diferencia }}
+        </span>
+      </div>
+    {% endfor %}
+  {% endif %}
+{% endblock %}

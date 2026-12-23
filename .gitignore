@@ -1,0 +1,16 @@
+node_modules/
+.env
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+# La base y sus archivos laterales. Nunca al repo.
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/*.db-journal
+data/respaldos/
+.coverage
+htmlcov/
+static/uploads/*
+!static/uploads/.gitkeep

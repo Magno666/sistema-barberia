@@ -1,0 +1,67 @@
+{% extends "interno.html" %}
+{% block titulo %}Horario · {{ ajustes.nombre }}{% endblock %}
+
+{% block contenido %}
+  <a href="{{ url_for('negocio.inicio') }}" class="btn-circulo" style="margin-bottom:16px">&larr;</a>
+  <h1>Horario</h1>
+  <p class="meta" style="margin-top:-14px; margin-bottom:22px">
+    De aquí sale qué horas se ofrecen en la reserva. El descanso parte el día en dos.
+  </p>
+
+  <form method="post">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    {% for h in filas %}
+      <div class="card">
+        <div class="entre" style="margin-bottom:12px">
+          <strong>{{ dias[h.dia] }}</strong>
+          <label class="fila meta" style="gap:6px">
+            <input type="checkbox" name="cerrado_{{ h.dia }}" value="si"
+                   {{ 'checked' if h.cerrado }}>
+            Cerrado
+          </label>
+        </div>
+        <div class="dos-columnas">
+          {# `type="time"` DESCARTA lo que no sea HH:MM, así que devolver
+             "1400" deja la casilla en blanco por mucho que el HTML lo lleve.
+             En vez de fingir que se conserva, se avisa debajo con lo que se
+             escribió. #}
+          <div class="campo">
+            <label for="abre_{{ h.dia }}">Abre</label>
+            <input type="time" id="abre_{{ h.dia }}" name="abre_{{ h.dia }}" value="{{ h.abre or '' }}">
+            {% if h.abre and not h.abre|hora_valida %}
+              <div class="ayuda" style="color:var(--rojo)">escribiste «{{ h.abre }}»</div>
+            {% endif %}
+          </div>
+          <div class="campo">
+            <label for="cierra_{{ h.dia }}">Cierra</label>
+            <input type="time" id="cierra_{{ h.dia }}" name="cierra_{{ h.dia }}" value="{{ h.cierra or '' }}">
+            {% if h.cierra and not h.cierra|hora_valida %}
+              <div class="ayuda" style="color:var(--rojo)">escribiste «{{ h.cierra }}»</div>
+            {% endif %}
+          </div>
+        </div>
+        <div class="dos-columnas">
+          <div class="campo">
+            <label for="descanso_inicio_{{ h.dia }}">Descanso desde</label>
+            <input type="time" id="descanso_inicio_{{ h.dia }}"
+                   name="descanso_inicio_{{ h.dia }}" value="{{ h.descanso_inicio or '' }}">
+            {% if h.descanso_inicio and not h.descanso_inicio|hora_valida %}
+              <div class="ayuda" style="color:var(--rojo)">escribiste «{{ h.descanso_inicio }}»</div>
+            {% endif %}
+          </div>
+          <div class="campo">
+            <label for="descanso_fin_{{ h.dia }}">Descanso hasta</label>
+            <input type="time" id="descanso_fin_{{ h.dia }}"
+                   name="descanso_fin_{{ h.dia }}" value="{{ h.descanso_fin or '' }}">
+            {% if h.descanso_fin and not h.descanso_fin|hora_valida %}
+              <div class="ayuda" style="color:var(--rojo)">escribiste «{{ h.descanso_fin }}»</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+    <button class="btn btn-negro btn-bloque" type="submit" style="margin-top:16px">
+      Guardar horario
+    </button>
+  </form>
+{% endblock %}

@@ -1,0 +1,129 @@
+{% extends "base_publico.html" %}
+{% import "iconos.html" as ico %}
+{# Armazon de los 4 pasos: cabecera con breadcrumb, columna de opciones a la
+   izquierda y resumen pegajoso a la derecha. Es la forma exacta de la agenda de referencia —
+   a propósito. #}
+
+{% set pasos = [('servicios', 'Servicios'), ('profesional', 'Profesional'),
+                ('hora', 'Hora'), ('confirmar', 'Confirmar')] %}
+{% set indice = {'servicios': 0, 'profesional': 1, 'hora': 2, 'confirmar': 3} %}
+
+{% block cuerpo %}
+<header class="wizard-cabecera">
+  <a href="{{ atras or url_for('reservas.portada') }}" class="btn-circulo" aria-label="Atrás">&larr;</a>
+  <nav class="miga">
+    {# En celular: "Paso 3 de 4 · Hora". En pantalla ancha, los cuatro pasos. #}
+    <span class="miga-corta">
+      Paso {{ indice[paso] + 1 }} de {{ pasos|length }} ·
+      <strong>{{ pasos[indice[paso]][1] }}</strong>
+    </span>
+    <span class="miga-larga">
+      {% for clave, etiqueta in pasos %}
+        <span class="{{ 'activo' if indice[clave] <= indice[paso] else '' }}">{{ etiqueta }}</span>
+        {% if not loop.last %}<span class="sep">&rsaquo;</span>{% endif %}
+      {% endfor %}
+    </span>
+  </nav>
+  <form method="post" action="{{ url_for('reservas.reiniciar') }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <button class="btn-circulo" type="submit" aria-label="Cerrar">&times;</button>
+  </form>
+</header>
+
+<main class="wizard">
+  <section class="wizard-izq">
+    {% with mensajes = get_flashed_messages(with_categories=true) %}
+      {% for categoria, mensaje in mensajes %}
+        <div class="aviso aviso-{{ 'error' if categoria == 'error' else 'ok' }}">{{ mensaje }}</div>
+      {% endfor %}
+    {% endwith %}
+    <h1>{% block encabezado %}{% endblock %}</h1>
+    {% block opciones %}{% endblock %}
+  </section>
+
+  <aside class="wizard-der" id="resumen-ancla">
+    <div class="resumen">
+      <div class="fila" style="align-items:flex-start">
+        {% if ajustes.logo %}
+          <img class="miniatura" src="{{ url_for('static', filename='uploads/' ~ ajustes.logo) }}" alt="">
+        {% else %}
+          <span class="avatar avatar-lg">{{ ajustes.iniciales }}</span>
+        {% endif %}
+        <div class="crece">
+          <strong>{{ ajustes.nombre }}</strong>
+          {% if ajustes.rating %}
+            <div class="meta fila" style="gap:5px">
+              <strong>{{ ajustes.rating }}</strong>
+              <span class="estrellas">{% for _ in range(5) %}{{ ico.estrella() }}{% endfor %}</span>
+              ({{ ajustes.resenas }})
+            </div>
+          {% endif %}
+          <div class="meta recorta">{{ ajustes.direccion }}{% if ajustes.zona %}, {{ ajustes.zona }}{% endif %}</div>
+        </div>
+      </div>
+
+      <div class="divisor"></div>
+
+      {% if resumen.inicio %}
+        <p class="dato">{{ ico.calendario() }} {{ resumen.inicio|fecha_larga }}</p>
+        <p class="dato">{{ ico.reloj() }}
+          {{ resumen.inicio|hora }}–{{ resumen.fin|hora }}
+          ({{ resumen.duracion_min|duracion }} de duración)</p>
+        <div class="divisor"></div>
+      {% endif %}
+
+      {% if not resumen.servicios %}
+        <p class="meta">No hay servicios seleccionados</p>
+      {% endif %}
+
+      {% for s in resumen.servicios %}
+        <div class="entre" style="align-items:flex-start; margin-bottom:10px">
+          <div class="crece">
+            <div>{{ s.nombre }}</div>
+            <div class="meta">
+              {# la agenda de referencia escribe aquí "A las 1 h", que es su traducción
+                 automática y no dice nada. Con hora elegida se pone la HORA,
+                 que es el dato que el cliente quiere confirmar. Divergencia
+                 deliberada: a propósito. #}
+              {% if resumen.inicio %}A las {{ resumen.inicio|hora }} · {% endif %}
+              {{ s.duracion_texto }}
+              {% if s.solo_hombres %} · Solo hombres{% endif %}
+              {% if resumen.barbero %} con <span class="enlace-suave">{{ resumen.barbero.nombre }}</span>{% endif %}
+            </div>
+          </div>
+          <span class="nowrap">{{ s.precio_centavos|mxn }}</span>
+        </div>
+      {% endfor %}
+
+      <div class="divisor"></div>
+      <div class="entre">
+        <strong>Total</strong>
+        <strong>{{ resumen.total_centavos|mxn if resumen.total_centavos else 'gratis' }}</strong>
+      </div>
+
+      {% block continuar %}{% endblock %}
+    </div>
+  </aside>
+</main>
+
+{% if resumen.servicios %}
+  {# Píldora flotante que sube al resumen: en el móvil el resumen queda abajo
+     del todo y el cliente no ve lo que lleva escogido. #}
+  <a href="#resumen-ancla" class="pildora-flotante" id="pildora">
+    {{ resumen.servicios|length }} servicio{{ 's' if resumen.servicios|length != 1 }} seleccionado{{ 's' if resumen.servicios|length != 1 }} &uarr;
+  </a>
+  <script>
+    // Cuando el resumen ya se ve, la píldora sobra — y encima lo tapaba.
+    // Si el navegador no soporta esto, la píldora se queda: exactamente el
+    // comportamiento de antes, nunca peor.
+    (function () {
+      var pildora = document.getElementById('pildora');
+      var resumen = document.getElementById('resumen-ancla');
+      if (!pildora || !resumen || !('IntersectionObserver' in window)) return;
+      new IntersectionObserver(function (entradas) {
+        pildora.classList.toggle('oculta', entradas[0].isIntersecting);
+      }, { threshold: 0.15 }).observe(resumen);
+    })();
+  </script>
+{% endif %}
+{% endblock %}

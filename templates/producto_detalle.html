@@ -1,0 +1,81 @@
+{% extends "interno.html" %}
+{% block titulo %}{{ producto.nombre }}{% endblock %}
+
+{% block contenido %}
+  <a href="{{ url_for('inventario.inicio') }}" class="btn-circulo" style="margin-bottom:16px">&larr;</a>
+
+  <div class="fila" style="align-items:flex-start; margin-bottom:18px">
+    {% if producto.foto %}
+      <img class="miniatura miniatura-lg" src="{{ url_for('static', filename='uploads/' ~ producto.foto) }}" alt="">
+    {% endif %}
+    <div class="crece">
+      <h1 style="margin:0 0 4px">{{ producto.nombre }}</h1>
+      <div class="meta">{{ producto.categoria }} · mínimo {{ producto.stock_minimo }} {{ producto.unidad }}</div>
+    </div>
+  </div>
+
+  {% if a_ciegas %}
+    <div class="aviso aviso-ok">
+      Hay un <strong>conteo abierto</strong>: no se muestran ni la existencia ni
+      el historial. Cuenta lo que hay en el estante.
+    </div>
+  {% endif %}
+
+  <div class="rejilla" style="margin-bottom:20px">
+    {% if not a_ciegas %}
+      <div class="card metrica">
+        <div class="numero" style="color:{{ 'var(--rojo)' if producto.stock_bajo else 'inherit' }}">
+          {{ producto.stock_actual }}
+        </div>
+        <div class="rotulo">En existencia</div>
+      </div>
+    {% endif %}
+    {% if usuario.ve_dinero %}
+      <div class="card metrica">
+        <div class="numero">{{ producto.valor_inventario_centavos|mxn }}</div>
+        <div class="rotulo">Valor al costo</div>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="fila" style="margin-bottom:24px">
+    <a href="{{ url_for('inventario.mover', pid=producto.id) }}"
+       class="btn btn-negro crece">Registrar movimiento</a>
+    {% if usuario.es_dueno %}
+      <a href="{{ url_for('inventario.editar', pid=producto.id) }}"
+         class="btn btn-linea">Editar</a>
+    {% endif %}
+  </div>
+
+  {% if not a_ciegas %}
+    <h2>Historial</h2>
+    <p class="meta" style="margin-top:-8px; margin-bottom:14px">
+      Cada línea dice quién y cuándo. Nada se borra.
+    </p>
+
+    {% if not movimientos %}
+      <div class="vacio">Sin movimientos todavía.</div>
+    {% endif %}
+  {% endif %}
+
+  {% for m in movimientos %}
+    <div class="card linea-mov">
+      <div class="entre">
+        <div class="crece">
+          <span class="pill {{ 'pill-rojo' if m.es_perdida else ('pill-verde' if m.delta > 0 else 'pill-gris') }}">
+            {{ etiquetas.get(m.tipo, m.tipo) }}
+          </span>
+          <strong style="margin-left:8px">{{ '+' if m.delta > 0 else '' }}{{ m.delta }}</strong>
+          <span class="meta">{{ m.stock_antes }} &rarr; {{ m.stock_despues }}</span>
+        </div>
+        {% if usuario.ve_dinero and m.es_perdida %}
+          <span class="precio nowrap" style="color:var(--rojo)">−{{ m.valor_centavos|mxn }}</span>
+        {% endif %}
+      </div>
+      <div class="meta" style="margin-top:6px">
+        <strong>{{ m.usuario.nombre }}</strong> · {{ m.creado_en|fecha }}
+      </div>
+      {% if m.motivo %}<div class="meta" style="margin-top:4px">“{{ m.motivo }}”</div>{% endif %}
+    </div>
+  {% endfor %}
+{% endblock %}

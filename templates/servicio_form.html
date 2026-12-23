@@ -1,0 +1,73 @@
+{% extends "interno.html" %}
+{% block titulo %}{{ 'Editar' if servicio else 'Nuevo' }} servicio{% endblock %}
+
+{% block contenido %}
+  <a href="{{ url_for('servicios.inicio') }}" class="btn-circulo" style="margin-bottom:16px">&larr;</a>
+  <h1>{{ 'Editar servicio' if servicio else 'Nuevo servicio' }}</h1>
+
+  <form method="post" enctype="multipart/form-data" class="card">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <div class="campo">
+      <label for="nombre">Nombre</label>
+      <input type="text" id="nombre" name="nombre" required
+             value="{{ servicio.nombre if servicio else '' }}"
+             placeholder="Corte de cabello">
+    </div>
+
+    <div class="campo">
+      <label for="descripcion">Descripción <span class="meta">(opcional)</span></label>
+      <textarea id="descripcion" name="descripcion"
+                placeholder="Qué incluye">{{ servicio.descripcion or '' if servicio else '' }}</textarea>
+    </div>
+
+    <div class="dos-columnas">
+      <div class="campo">
+        <label for="duracion_min">Duración (minutos)</label>
+        <input type="number" id="duracion_min" name="duracion_min" required min="5" step="5"
+               value="{{ servicio.duracion_min if servicio else 60 }}">
+        <div class="ayuda">Define cuánto ocupa en la agenda.</div>
+      </div>
+      <div class="campo">
+        <label for="precio">Precio (MXN)</label>
+        <input type="text" id="precio" name="precio" required inputmode="decimal"
+               value="{{ '%.2f'|format(servicio.precio_centavos / 100) if servicio else '' }}"
+               placeholder="250">
+      </div>
+    </div>
+
+    <div class="dos-columnas">
+      <div class="campo">
+        <label for="categoria">Categoría</label>
+        <input type="text" id="categoria" name="categoria"
+               value="{{ servicio.categoria if servicio else '' }}"
+               placeholder="Corte, Barba, Color…">
+      </div>
+      <div class="campo">
+        <label for="solo_hombres">Público</label>
+        <select id="solo_hombres" name="solo_hombres">
+          <option value="si" {{ 'selected' if not servicio or servicio.solo_hombres }}>Solo hombres</option>
+          <option value="no" {{ 'selected' if servicio and not servicio.solo_hombres }}>Todo público</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="campo">
+      <label for="foto">Foto <span class="meta">(opcional)</span></label>
+      {% if servicio and servicio.foto %}
+        <div class="fila" style="margin-bottom:10px">
+          <img class="miniatura" src="{{ url_for('static', filename='uploads/' ~ servicio.foto) }}" alt="">
+          <label class="meta fila" style="gap:6px">
+            <input type="checkbox" name="quitar_foto" value="si" style="width:auto">
+            Quitar esta foto
+          </label>
+        </div>
+      {% endif %}
+      <input type="file" id="foto" name="foto" accept="image/*">
+      <div class="ayuda">Se reduce sola y se le borran los datos de ubicación.</div>
+    </div>
+
+    <button class="btn btn-negro btn-bloque" type="submit">
+      {{ 'Guardar cambios' if servicio else 'Dar de alta' }}
+    </button>
+  </form>
+{% endblock %}

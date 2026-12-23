@@ -1,0 +1,58 @@
+{% extends "interno.html" %}
+{% block titulo %}Servicios · {{ ajustes.nombre }}{% endblock %}
+
+{% block contenido %}
+  <div class="entre" style="margin-bottom:20px">
+    <h1 style="margin:0">Servicios</h1>
+    {% if usuario.es_dueno %}
+      <a href="{{ url_for('servicios.nuevo') }}" class="btn btn-negro btn-chico nowrap">+ Nuevo</a>
+    {% endif %}
+  </div>
+
+  {% if not servicios %}
+    <div class="vacio">
+      <p>Todavía no hay servicios.</p>
+      {% if usuario.es_dueno %}
+        <a href="{{ url_for('servicios.nuevo') }}" class="btn btn-negro">Dar de alta el primero</a>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  {% for s in servicios %}
+    {# Misma card que ve el cliente en la reserva: nombre, meta, precio abajo. #}
+    <div class="card {{ '' if s.activo else 'apagada' }}">
+      <div class="fila" style="align-items:flex-start">
+        {% if s.foto %}
+          <img class="miniatura" src="{{ url_for('static', filename='uploads/' ~ s.foto) }}" alt="">
+        {% endif %}
+        <div class="crece">
+          <strong>{{ s.nombre }}</strong>
+          {% if not s.activo %}<span class="pill pill-gris">Oculto</span>{% endif %}
+          <div class="meta">{{ s.meta_texto }}</div>
+          {% if s.descripcion %}<div class="meta" style="margin-top:4px">{{ s.descripcion }}</div>{% endif %}
+        </div>
+        <span class="pill pill-violeta nowrap">{{ s.categoria }}</span>
+      </div>
+
+      <div class="entre" style="margin-top:14px">
+        <span class="precio">{{ s.precio_centavos|mxn }}</span>
+        {% if usuario.es_dueno %}
+          <div class="fila">
+            <a href="{{ url_for('servicios.editar', sid=s.id) }}"
+               class="btn btn-linea btn-chico">Editar</a>
+            <form method="post" action="{{ url_for('servicios.visibilidad', sid=s.id) }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+              <button class="btn btn-linea btn-chico" type="submit">
+                {{ 'Ocultar' if s.activo else 'Mostrar' }}
+              </button>
+            </form>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  {% endfor %}
+
+  {% if servicios and not usuario.es_dueno %}
+    <p class="meta" style="margin-top:20px">Sólo el dueño puede cambiar precios.</p>
+  {% endif %}
+{% endblock %}

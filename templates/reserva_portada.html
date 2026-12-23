@@ -1,0 +1,90 @@
+{% extends "base_publico.html" %}
+{% import "iconos.html" as ico %}
+{% block titulo %}Reserva una cita · {{ ajustes.nombre }}{% endblock %}
+
+{% block cuerpo %}
+{# La cabecera es lo primero que ve quien escanea el QR parado en la barbería.
+   Con foto de portada la usa de fondo; sin foto, un bloque oscuro con el logo
+   —que se ve intencional— en vez de una página blanca que parece a medias. #}
+<header class="hero {{ 'hero-foto' if ajustes.portada }}"
+        {% if ajustes.portada %}style="background-image:url('{{ url_for('static', filename='uploads/' ~ ajustes.portada) }}')"{% endif %}>
+  <div class="hero-cubierta">
+    {% if ajustes.logo %}
+      <img class="hero-logo" src="{{ url_for('static', filename='uploads/' ~ ajustes.logo) }}" alt="">
+    {% else %}
+      <span class="hero-logo hero-iniciales">{{ ajustes.iniciales }}</span>
+    {% endif %}
+    <h1 class="hero-nombre">{{ ajustes.nombre }}</h1>
+    {% if ajustes.zona %}<p class="hero-zona">{{ ajustes.zona }}</p>{% endif %}
+    {% if ajustes.rating %}
+      <p class="hero-rating">
+        <strong>{{ ajustes.rating }}</strong>
+        <span class="estrellas">{% for _ in range(5) %}{{ ico.estrella() }}{% endfor %}</span>
+        <span class="hero-resenas">({{ ajustes.resenas }})</span>
+      </p>
+    {% endif %}
+  </div>
+</header>
+
+<main class="contenedor-medio" style="padding-top:26px">
+  {% if ajustes.eslogan %}
+    <p class="eslogan">{{ ajustes.eslogan }}</p>
+  {% endif %}
+
+  <h2 class="titulo-seccion">Seleccionar una opción</h2>
+
+  <a class="opcion" href="{{ url_for('reservas.servicios') }}">
+    <span class="opcion-ico">{{ ico.persona() }}</span>
+    <span class="crece">
+      <span class="opcion-titulo">Reservar una cita</span>
+      <span class="meta">Programa tus servicios</span>
+    </span>
+    <span class="opcion-flecha">&rsaquo;</span>
+  </a>
+
+  <a class="opcion" href="{{ url_for('reservas.catalogo') }}">
+    <span class="opcion-ico">{{ ico.tijeras() }}</span>
+    <span class="crece">
+      <span class="opcion-titulo">Servicios y precios</span>
+      <span class="meta">El catálogo completo</span>
+    </span>
+    <span class="opcion-flecha">&rsaquo;</span>
+  </a>
+
+  {% if hay_fotos %}
+    <a class="opcion" href="{{ url_for('reservas.galeria') }}">
+      <span class="opcion-ico">{{ ico.camara() }}</span>
+      <span class="crece">
+        <span class="opcion-titulo">Nuestros trabajos</span>
+        <span class="meta">Mira cómo quedan</span>
+      </span>
+      <span class="opcion-flecha">&rsaquo;</span>
+    </a>
+  {% endif %}
+
+  <div class="contacto">
+    {% if ajustes.direccion %}
+      <p>{{ ico.pin() }} {{ ajustes.direccion }}</p>
+    {% endif %}
+    {% if ajustes.telefono %}
+      <p>{{ ico.telefono() }}
+        <a href="tel:{{ ajustes.telefono|replace(' ', '') }}">{{ ajustes.telefono }}</a></p>
+    {% endif %}
+  </div>
+
+  {% if ajustes.whatsapp %}
+    <a class="btn btn-linea btn-bloque"
+       href="https://wa.me/{{ ajustes.whatsapp|replace(' ', '')|replace('+', '') }}">
+      Escribir por WhatsApp
+    </a>
+  {% endif %}
+
+  <footer class="pie-confianza">
+    <span class="pie-escudo">{{ ico.escudo() }}</span>
+    <p class="meta">{{ ajustes.nombre }} acepta de forma segura reservas online</p>
+    <p class="meta" style="margin-top:16px">
+      <a href="{{ url_for('auth.login') }}">¿Trabajas aquí? Entra al panel</a>
+    </p>
+  </footer>
+</main>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "interno.html" %}
+{% block titulo %}Galería · {{ ajustes.nombre }}{% endblock %}
+
+{% block contenido %}
+  <a href="{{ url_for('negocio.inicio') }}" class="btn-circulo" style="margin-bottom:16px">&larr;</a>
+  <div class="entre" style="margin-bottom:18px">
+    <h1 style="margin:0">Galería</h1>
+    <a href="{{ url_for('reservas.galeria') }}" class="btn btn-linea btn-chico nowrap">
+      Ver como cliente
+    </a>
+  </div>
+
+  <form method="post" enctype="multipart/form-data" class="card">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <div class="campo">
+      <label for="foto">Subir una foto</label>
+      <input type="file" id="foto" name="foto" accept="image/*" required>
+      <div class="ayuda">Se reduce sola y se le borran los datos de ubicación.</div>
+    </div>
+    <div class="campo">
+      <label for="titulo">Título <span class="meta">(opcional)</span></label>
+      <input type="text" id="titulo" name="titulo" placeholder="Degrafilado con barba">
+    </div>
+    <button class="btn btn-negro btn-bloque" type="submit">Subir</button>
+  </form>
+
+  {% if not fotos %}
+    <div class="vacio" style="margin-top:20px">Todavía no hay fotos.</div>
+  {% endif %}
+
+  <div class="mosaico">
+    {% for f in fotos %}
+      <div class="card" style="padding:10px">
+        <img src="{{ url_for('static', filename='uploads/' ~ f.archivo) }}" alt="{{ f.titulo }}"
+             style="width:100%; border-radius:var(--r-chico); display:block">
+        {% if f.titulo %}<div class="meta" style="margin-top:8px">{{ f.titulo }}</div>{% endif %}
+        <form method="post" action="{{ url_for('negocio.borrar_foto', fid=f.id) }}"
+              style="margin-top:8px">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <button class="btn btn-linea btn-chico btn-bloque" type="submit">Quitar</button>
+        </form>
+      </div>
+    {% endfor %}
+  </div>
+{% endblock %}

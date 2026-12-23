@@ -1,0 +1,52 @@
+{% extends "interno.html" %}
+{% block titulo %}Bloqueos · {{ ajustes.nombre }}{% endblock %}
+
+{% block contenido %}
+  <a href="{{ url_for('agenda.inicio') }}" class="btn-circulo" style="margin-bottom:16px">&larr;</a>
+  <h1>Bloquear horas</h1>
+  <p class="meta" style="margin-top:-14px; margin-bottom:22px">
+    Vacaciones, una junta, un pendiente. Esas horas dejan de ofrecerse en la reserva.
+  </p>
+
+  <form method="post" class="card">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <div class="campo">
+      <label for="barbero">¿A quién?</label>
+      <select id="barbero" name="barbero">
+        <option value="">A toda la barbería</option>
+        {% for b in barberos %}<option value="{{ b.id }}">{{ b.nombre }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="dos-columnas">
+      <div class="campo">
+        <label for="inicio">Desde</label>
+        <input type="datetime-local" id="inicio" name="inicio" required>
+      </div>
+      <div class="campo">
+        <label for="fin">Hasta</label>
+        <input type="datetime-local" id="fin" name="fin" required>
+      </div>
+    </div>
+    <div class="campo">
+      <label for="motivo">Motivo <span class="meta">(opcional)</span></label>
+      <input type="text" id="motivo" name="motivo" placeholder="Vacaciones, junta…">
+    </div>
+    <button class="btn btn-negro btn-bloque" type="submit">Bloquear</button>
+  </form>
+
+  <h2 style="margin-top:30px">Bloqueos activos</h2>
+  {% if not bloqueos %}<div class="vacio">Ninguno.</div>{% endif %}
+  {% for b in bloqueos %}
+    <div class="card entre">
+      <div>
+        <strong>{{ b.barbero.nombre if b.barbero else 'Toda la barbería' }}</strong>
+        <div class="meta">{{ b.inicio|fecha_larga }} · {{ b.inicio|hora }}–{{ b.fin|hora }}</div>
+        {% if b.motivo %}<div class="meta">“{{ b.motivo }}”</div>{% endif %}
+      </div>
+      <form method="post" action="{{ url_for('agenda.borrar_bloqueo', bid=b.id) }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <button class="btn btn-linea btn-chico" type="submit">Quitar</button>
+      </form>
+    </div>
+  {% endfor %}
+{% endblock %}

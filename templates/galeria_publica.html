@@ -1,0 +1,29 @@
+{% extends "base_publico.html" %}
+{% block titulo %}Trabajos · {{ ajustes.nombre }}{% endblock %}
+
+{% block cuerpo %}
+<main class="contenedor-medio">
+  <a href="{{ url_for('reservas.portada') }}" class="btn-circulo" style="margin-bottom:16px">&larr;</a>
+  <h1>Nuestros trabajos</h1>
+
+  {% if not fotos %}
+    <div class="vacio">Todavía no hay fotos.</div>
+  {% endif %}
+
+  <div class="mosaico">
+    {% for f in fotos %}
+      <figure style="margin:0">
+        <img src="{{ url_for('static', filename='uploads/' ~ f.archivo) }}"
+             alt="{{ f.titulo or 'Trabajo de ' ~ ajustes.nombre }}" loading="lazy"
+             style="width:100%; border-radius:var(--r-card); display:block">
+        {% if f.titulo %}
+          <figcaption class="meta" style="margin-top:6px">{{ f.titulo }}</figcaption>
+        {% endif %}
+      </figure>
+    {% endfor %}
+  </div>
+
+  <a class="btn btn-negro btn-bloque" style="margin-top:26px"
+     href="{{ url_for('reservas.servicios') }}">Reservar una cita &rarr;</a>
+</main>
+{% endblock %}

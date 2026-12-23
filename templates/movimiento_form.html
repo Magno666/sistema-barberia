@@ -1,0 +1,57 @@
+{% extends "interno.html" %}
+{% block titulo %}Movimiento · {{ producto.nombre }}{% endblock %}
+
+{% block contenido %}
+  <a href="{{ url_for('inventario.detalle', pid=producto.id) }}" class="btn-circulo"
+     style="margin-bottom:16px">&larr;</a>
+  <h1>Registrar movimiento</h1>
+
+  <div class="card entre" style="margin-bottom:16px">
+    <div>
+      <strong>{{ producto.nombre }}</strong>
+      <div class="meta">{{ producto.categoria }}</div>
+    </div>
+    {% if a_ciegas %}
+      <span class="pill pill-gris nowrap">en conteo</span>
+    {% else %}
+      <span class="pill pill-gris nowrap">{{ producto.stock_actual }} {{ producto.unidad }}</span>
+    {% endif %}
+  </div>
+
+  <form method="post" class="card">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <div class="campo">
+      <label for="tipo">¿Qué pasó?</label>
+      <select id="tipo" name="tipo" required>
+        {% for t in tipos %}
+          <option value="{{ t }}">{{ etiquetas.get(t, t) }}</option>
+        {% endfor %}
+      </select>
+      {% if not usuario.es_dueno %}
+        <div class="ayuda">Las compras las captura el dueño.</div>
+      {% endif %}
+    </div>
+
+    <div class="campo">
+      <label for="cantidad">Cantidad ({{ producto.unidad }})</label>
+      <input type="number" id="cantidad" name="cantidad" required min="1" value="1">
+    </div>
+
+    <div class="campo">
+      <label for="motivo">Motivo</label>
+      <textarea id="motivo" name="motivo"
+                placeholder="Se cayó el frasco / se usó en corte de las 3…"></textarea>
+      <div class="ayuda">
+        <strong>Obligatorio en merma.</strong> Si se perdió producto, alguien
+        tiene que escribir por qué.
+      </div>
+    </div>
+
+    <div class="aviso aviso-ok" style="margin-bottom:16px">
+      Esto queda firmado como <strong>{{ usuario.nombre }}</strong> con la fecha
+      y hora de ahora. No se puede borrar después.
+    </div>
+
+    <button class="btn btn-negro btn-bloque" type="submit">Registrar</button>
+  </form>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends "interno.html" %}
+{% import "iconos.html" as ico %}
+{% block titulo %}Cobrar · {{ ajustes.nombre }}{% endblock %}
+
+{% block contenido %}
+  <a href="{{ url_for('agenda.inicio', dia=cita.inicio.date().isoformat()) }}"
+     class="btn-circulo" style="margin-bottom:16px">&larr;</a>
+  <h1>Cobrar</h1>
+
+  <div class="card">
+    <strong style="font-size:17px">{{ cita.cliente.nombre }}</strong>
+    <p class="dato" style="margin-top:8px">{{ ico.calendario() }}
+      {{ cita.inicio|fecha_larga }} · {{ cita.inicio|hora }}</p>
+    {% if cita.barbero %}
+      <p class="dato">{{ ico.tijeras() }} {{ cita.barbero.nombre }}</p>
+    {% endif %}
+    <div class="divisor"></div>
+    {% for cs in cita.servicios %}
+      <div class="entre" style="margin-bottom:8px">
+        <span>{{ cs.servicio.nombre }}</span>
+        <span class="nowrap">{{ cs.precio_centavos|mxn }}</span>
+      </div>
+    {% endfor %}
+    <div class="divisor"></div>
+    <div class="entre"><strong>Precio de lista</strong>
+      <strong>{{ cita.total_centavos|mxn }}</strong></div>
+  </div>
+
+  <form method="post" class="card" style="margin-top:12px">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <div class="campo">
+      <label for="cobrado">¿Cuánto se cobró?</label>
+      <input type="text" id="cobrado" name="cobrado" inputmode="decimal"
+             value="{{ '%.2f'|format(cita.total_centavos / 100) }}">
+      <div class="ayuda">
+        Si le hiciste precio, pon lo que <strong>de verdad</strong> entró a la
+        caja. El corte tiene que cuadrar con el dinero, no con la lista.
+      </div>
+    </div>
+
+    <div class="campo">
+      <label for="metodo_pago">¿Cómo pagó?</label>
+      <select id="metodo_pago" name="metodo_pago">
+        {% for m in metodos %}
+          <option value="{{ m }}">{{ etiquetas_pago[m] }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="campo">
+      <label for="nota">Nota <span class="meta">(opcional)</span></label>
+      <input type="text" id="nota" name="nota" placeholder="Le hice precio, es conocido…">
+    </div>
+
+    <div class="aviso aviso-ok" style="margin-bottom:16px">
+      Queda firmado como <strong>{{ usuario.nombre }}</strong> con la hora de
+      ahora. Igual que un movimiento de inventario.
+    </div>
+
+    <button class="btn btn-negro btn-bloque" type="submit">Cobrar y cerrar la cita</button>
+  </form>
+
+  <form method="post" action="{{ url_for('agenda.no_llego', cita_id=cita.id) }}"
+        style="margin-top:12px">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <button class="btn btn-linea btn-bloque" type="submit">No llegó</button>
+  </form>
+  <p class="meta" style="margin-top:10px">
+    Marcarlo libera el hueco y deja el dato. Cuántas citas se caen —y de quién—
+    también es información del negocio.
+  </p>
+{% endblock %}

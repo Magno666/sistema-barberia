@@ -1,0 +1,46 @@
+{% extends "interno.html" %}
+{% block titulo %}Equipo · {{ ajustes.nombre }}{% endblock %}
+
+{% block contenido %}
+  <div class="entre" style="margin-bottom:20px">
+    <h1 style="margin:0">Equipo</h1>
+    <a href="{{ url_for('equipo.nuevo') }}" class="btn btn-negro btn-chico nowrap">+ Alta</a>
+  </div>
+
+  {% for u in usuarios %}
+    <div class="card {{ '' if u.activo else 'apagada' }}">
+      <div class="fila">
+        <span class="avatar avatar-lg">{{ u.iniciales }}</span>
+        <div class="crece">
+          <strong>{{ u.nombre }}</strong>
+          {% if not u.activo %}<span class="pill pill-gris">De baja</span>{% endif %}
+          <div class="meta">{{ u.puesto }} · <code>{{ u.usuario }}</code></div>
+          <div class="meta">{{ conteos.get(u.id, 0) }} movimientos registrados</div>
+        </div>
+        <span class="pill {{ 'pill-violeta' if u.rol == 'dios' else ('pill-verde' if u.rol == 'dueno' else 'pill-gris') }} nowrap">
+          {{ etiquetas.get(u.rol, u.rol) }}
+        </span>
+      </div>
+
+      {% if puede_tocar(usuario, u) %}
+        <div class="fila" style="margin-top:14px; justify-content:flex-end">
+          <a href="{{ url_for('equipo.editar', uid=u.id) }}"
+             class="btn btn-linea btn-chico">Editar</a>
+          {% if u.id != usuario.id %}
+            <form method="post" action="{{ url_for('equipo.acceso', uid=u.id) }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+              <button class="btn btn-linea btn-chico" type="submit">
+                {{ 'Dar de baja' if u.activo else 'Reactivar' }}
+              </button>
+            </form>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+  {% endfor %}
+
+  <p class="meta" style="margin-top:20px">
+    Dar de baja quita el acceso, <strong>no borra nada</strong>: todo lo que esa
+    persona registró sigue firmado con su nombre.
+  </p>
+{% endblock %}

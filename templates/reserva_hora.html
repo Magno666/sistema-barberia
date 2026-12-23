@@ -1,0 +1,59 @@
+{% extends "reserva_wizard.html" %}
+{% import "iconos.html" as ico %}
+{% set atras = url_for('reservas.profesional') %}
+{% block titulo %}Fecha y hora · {{ ajustes.nombre }}{% endblock %}
+{% block encabezado %}Seleccionar fecha y hora{% endblock %}
+
+{% block opciones %}
+  {# Pildora del profesional: se toca para cambiarlo, como en la agenda de referencia. #}
+  <div class="entre" style="margin-bottom:22px">
+    <a href="{{ url_for('reservas.profesional') }}" class="pildora-persona">
+      {% if resumen.barbero %}
+        <span class="avatar" style="width:24px;height:24px;font-size:10px">{{ resumen.barbero.iniciales }}</span>
+      {% else %}
+        <span class="opcion-ico" style="width:24px;height:24px">{{ ico.barajar() }}</span>
+      {% endif %}
+      {{ resumen.barbero.nombre if resumen.barbero else 'Cualquiera' }} &nbsp;⌄
+    </a>
+  </div>
+
+  <h2 style="font-size:17px">Selecciona una fecha</h2>
+  <div class="carrusel-dias">
+    {% for d in dias %}
+      {% set hay = libres_por_dia.get(d) %}
+      {% if hay %}
+        <a href="{{ url_for('reservas.hora', dia=d.isoformat()) }}"
+           class="dia {{ 'activo' if d == dia }}">
+          <span class="dia-nombre">{{ d|dia_corto }}</span>
+          <span class="dia-numero">{{ d.day }}</span>
+          <span class="dia-mes">{{ d|mes_corto }}</span>
+        </a>
+      {% else %}
+        <span class="dia apagado" aria-disabled="true">
+          <span class="dia-nombre">{{ d|dia_corto }}</span>
+          <span class="dia-numero">{{ d.day }}</span>
+          <span class="dia-mes">{{ d|mes_corto }}</span>
+        </span>
+      {% endif %}
+    {% endfor %}
+  </div>
+
+  <h2 style="font-size:17px; margin-top:26px">Escoge una hora</h2>
+  {% if not horas %}
+    <div class="vacio">
+      No queda ningún hueco ese día{% if resumen.barbero %} con {{ resumen.barbero.nombre }}{% endif %}.
+      <div class="meta" style="margin-top:8px">Prueba otro día del carrusel.</div>
+    </div>
+  {% endif %}
+
+  {% for h in horas %}
+    <form method="post" action="{{ url_for('reservas.elegir_hora') }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <input type="hidden" name="dia" value="{{ dia.isoformat() }}">
+      <input type="hidden" name="hora" value="{{ h }}">
+      <button type="submit" class="card-sel">
+        <span class="crece titulo-servicio">{{ h }}</span>
+      </button>
+    </form>
+  {% endfor %}
+{% endblock %}

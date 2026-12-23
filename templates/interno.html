@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{# Layout del panel interno: barra arriba, pestañas y navegación de pulgar abajo.
+   Las pestañas aparecen solas conforme se registran los blueprints. #}
+
+{% macro tab(bp, ico, texto) %}
+  {% if tiene_endpoint(bp ~ '.inicio') %}
+    <a href="{{ url_for(bp ~ '.inicio') }}"
+       class="{{ 'activo' if request.blueprint == bp }}">
+      <span class="ico">{{ ico }}</span>{{ texto }}
+    </a>
+  {% endif %}
+{% endmacro %}
+
+{% block cuerpo %}
+<header class="barra">
+  <span class="marca">{{ ajustes.nombre }}</span>
+  <div class="empuje fila">
+    {% if usuario_actual %}
+      <span class="avatar" title="{{ usuario_actual.nombre }}">{{ usuario_actual.iniciales }}</span>
+      <form method="post" action="{{ url_for('auth.logout') }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <button class="btn btn-linea btn-chico" type="submit">Salir</button>
+      </form>
+    {% endif %}
+  </div>
+</header>
+
+{# Cinco pestanas es el maximo que cabe comodo con el pulgar. Equipo y Mi
+   negocio se entran desde Inicio: se tocan una vez al mes, no a diario. #}
+<nav class="nav-abajo">
+  {{ tab('panel', '🏠', 'Inicio') }}
+  {{ tab('agenda', '🗓', 'Agenda') }}
+  {{ tab('inventario', '📦', 'Inventario') }}
+  {{ tab('servicios', '✂️', 'Servicios') }}
+  {% if usuario_actual and usuario_actual.es_dueno %}
+    {{ tab('reportes', '📈', 'Reportes') }}
+  {% endif %}
+</nav>
+
+<main class="contenedor">
+  {% with mensajes = get_flashed_messages(with_categories=true) %}
+    {% for categoria, mensaje in mensajes %}
+      <div class="aviso aviso-{{ 'error' if categoria == 'error' else 'ok' }}">{{ mensaje }}</div>
+    {% endfor %}
+  {% endwith %}
+  {% block contenido %}{% endblock %}
+</main>
+{% endblock %}

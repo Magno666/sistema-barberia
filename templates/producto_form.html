@@ -1,0 +1,79 @@
+{% extends "interno.html" %}
+{% block titulo %}{{ 'Editar' if producto else 'Nuevo' }} producto{% endblock %}
+
+{% block contenido %}
+  <a href="{{ url_for('inventario.inicio') }}" class="btn-circulo" style="margin-bottom:16px">&larr;</a>
+  <h1>{{ 'Editar producto' if producto else 'Nuevo producto' }}</h1>
+
+  <form method="post" enctype="multipart/form-data" class="card">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <div class="campo">
+      <label for="nombre">Nombre</label>
+      <input type="text" id="nombre" name="nombre" required
+             value="{{ producto.nombre if producto else '' }}"
+             placeholder="Pomada mate 100g">
+    </div>
+
+    <div class="dos-columnas">
+      <div class="campo">
+        <label for="categoria">Categoría</label>
+        <input type="text" id="categoria" name="categoria"
+               value="{{ producto.categoria if producto else '' }}"
+               placeholder="Styling, Barba, Insumo…">
+      </div>
+      <div class="campo">
+        <label for="unidad">Unidad</label>
+        <input type="text" id="unidad" name="unidad"
+               value="{{ producto.unidad if producto else 'pieza' }}"
+               placeholder="pieza, caja, ml">
+      </div>
+    </div>
+
+    <div class="dos-columnas">
+      <div class="campo">
+        <label for="precio_compra">Costo (lo que te cuesta)</label>
+        <input type="text" id="precio_compra" name="precio_compra" required inputmode="decimal"
+               value="{{ '%.2f'|format(producto.precio_compra_centavos / 100) if producto else '' }}">
+        <div class="ayuda">Con esto se calcula cuánto dinero se fugó.</div>
+      </div>
+      <div class="campo">
+        <label for="precio_venta">Precio de venta</label>
+        <input type="text" id="precio_venta" name="precio_venta" required inputmode="decimal"
+               value="{{ '%.2f'|format(producto.precio_venta_centavos / 100) if producto else '0' }}">
+        <div class="ayuda">Cero si no se vende, sólo se usa.</div>
+      </div>
+    </div>
+
+    <div class="campo">
+      <label for="stock_minimo">Stock mínimo</label>
+      <input type="number" id="stock_minimo" name="stock_minimo" required min="0"
+             value="{{ producto.stock_minimo if producto else 0 }}">
+      <div class="ayuda">Por debajo de esto salta la alerta de resurtido.</div>
+    </div>
+
+    {% if producto %}
+      <div class="campo">
+        <label>Existencia actual</label>
+        <input type="text" value="{{ producto.stock_actual }} {{ producto.unidad }}" disabled>
+        <div class="ayuda">
+          La existencia <strong>no se edita a mano</strong>: se mueve con un
+          movimiento, que deja rastro. Un campo editable aquí sería la puerta
+          para cuadrar un faltante sin que nadie se entere.
+        </div>
+      </div>
+    {% endif %}
+
+    <div class="campo">
+      <label for="foto">Foto <span class="meta">(opcional)</span></label>
+      {% if producto and producto.foto %}
+        <img class="miniatura" src="{{ url_for('static', filename='uploads/' ~ producto.foto) }}"
+             alt="" style="margin-bottom:10px">
+      {% endif %}
+      <input type="file" id="foto" name="foto" accept="image/*">
+    </div>
+
+    <button class="btn btn-negro btn-bloque" type="submit">
+      {{ 'Guardar cambios' if producto else 'Dar de alta' }}
+    </button>
+  </form>
+{% endblock %}

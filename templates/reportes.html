@@ -1,0 +1,163 @@
+{% extends "interno.html" %}
+{% block titulo %}Reportes · {{ ajustes.nombre }}{% endblock %}
+
+{% macro filtro_rango(endpoint) %}
+  <div class="filtros">
+    {% for clave, (etiqueta, _) in rangos.items() %}
+      <a href="{{ url_for(endpoint, rango=clave) }}"
+         class="pill {{ 'pill-violeta' if rango == clave else 'pill-gris' }}">{{ etiqueta }}</a>
+    {% endfor %}
+  </div>
+{% endmacro %}
+
+{% block contenido %}
+  <h1>Reportes</h1>
+  {{ filtro_rango('reportes.inicio') }}
+
+  {# --- Lo primero que tiene que ver: cuánto se fue --- #}
+  <div class="card metrica" style="margin:20px 0">
+    <div class="numero" style="color:{{ 'var(--rojo)' if fugas.total_centavos else 'var(--verde)' }}">
+      {{ fugas.total_centavos|mxn }}
+    </div>
+    <div class="rotulo">Producto perdido · {{ etiqueta_rango|lower }}</div>
+  </div>
+
+  <div class="rejilla" style="margin-bottom:24px">
+    <div class="card metrica">
+      <div class="numero" style="font-size:24px">{{ merma_centavos|mxn }}</div>
+      <div class="rotulo">Merma <span class="pill pill-ambar">con explicación</span></div>
+    </div>
+    <div class="card metrica">
+      <div class="numero" style="font-size:24px; color:{{ 'var(--rojo)' if ajuste_centavos else 'inherit' }}">
+        {{ ajuste_centavos|mxn }}
+      </div>
+      <div class="rotulo">Ajuste por conteo <span class="pill pill-rojo">sin explicación</span></div>
+    </div>
+  </div>
+  <p class="meta" style="margin-top:-12px; margin-bottom:26px">
+    Van separadas a propósito: la merma alguien la explicó, el ajuste apareció
+    al contar y nadie sabe a dónde se fue. <strong>Esa segunda cifra es la que
+    se investiga.</strong>
+  </p>
+
+  {% if fugas.por_producto %}
+    <h2>Qué producto se fuga más</h2>
+    {% for nombre, centavos in fugas.por_producto[:8] %}
+      <div class="card entre">
+        <strong>{{ nombre }}</strong>
+        <span class="precio nowrap" style="color:var(--rojo)">−{{ centavos|mxn }}</span>
+      </div>
+    {% endfor %}
+  {% endif %}
+
+  {% if fugas.por_usuario %}
+    <h2 style="margin-top:28px">Pérdida por quien registró</h2>
+    {% for nombre, centavos in fugas.por_usuario %}
+      <div class="card entre">
+        <strong>{{ nombre }}</strong>
+        <span class="precio nowrap">{{ centavos|mxn }}</span>
+      </div>
+    {% endfor %}
+    <p class="meta" style="margin-top:10px">
+      Esto dice quién <em>registró</em> la pérdida, no quién la causó. Es por
+      dónde se empieza a preguntar, no una acusación.
+    </p>
+  {% endif %}
+
+  {# --- Corte de caja: servicios Y producto --- #}
+  <h2 style="margin-top:32px">Corte de caja</h2>
+  <div class="card metrica" style="margin-bottom:14px">
+    <div class="numero">{{ caja.total_centavos|mxn }}</div>
+    <div class="rotulo">Entró en total · {{ etiqueta_rango|lower }}</div>
+  </div>
+
+  <div class="rejilla" style="margin-bottom:18px">
+    <div class="card metrica">
+      <div class="numero" style="font-size:24px">{{ caja.servicios_centavos|mxn }}</div>
+      <div class="rotulo">Servicios · {{ caja.citas_cobradas }} cobradas</div>
+    </div>
+    <div class="card metrica">
+      <div class="numero" style="font-size:24px">{{ caja.producto_centavos|mxn }}</div>
+      <div class="rotulo">Producto · {{ caja.piezas }} piezas</div>
+    </div>
+  </div>
+
+  {% if caja.descuentos_centavos %}
+    <div class="card entre">
+      <div>
+        <strong>Descuentos dados</strong>
+        <div class="meta">Diferencia entre el precio de lista y lo que se cobró</div>
+      </div>
+      <span class="precio nowrap" style="color:var(--ambar)">−{{ caja.descuentos_centavos|mxn }}</span>
+    </div>
+  {% endif %}
+
+  {% if pendientes %}
+    <a class="card banner" href="{{ url_for('agenda.inicio') }}"
+       style="background:var(--rojo-suave); border-color:var(--rojo); margin-top:12px">
+      <strong>{{ pendientes|length }} cita(s) ya pasaron sin cobrar</strong>
+      <div class="meta">Ese dinero no está contado aquí. Ciérralas en la agenda &rarr;</div>
+    </a>
+  {% endif %}
+
+  {% if caja.por_metodo %}
+    <h3 style="margin-top:24px">Cómo pagaron los servicios</h3>
+    <p class="meta" style="margin-top:-8px; margin-bottom:10px">
+      Sobre {{ caja.metodo_cubre_centavos|mxn }} de servicios. La venta de
+      producto no registra forma de pago.
+    </p>
+    {% for metodo, centavos in caja.por_metodo %}
+      <div class="card entre">
+        <strong>{{ metodo|capitalize }}</strong>
+        <span class="precio nowrap">{{ centavos|mxn }}</span>
+      </div>
+    {% endfor %}
+  {% endif %}
+
+  {% if caja.por_barbero %}
+    <h3 style="margin-top:24px">Cuánto produjo cada quien</h3>
+    {% for nombre, centavos in caja.por_barbero %}
+      <div class="card entre">
+        <strong>{{ nombre }}</strong>
+        <span class="precio nowrap">{{ centavos|mxn }}</span>
+      </div>
+    {% endfor %}
+  {% endif %}
+
+  {% if caja.por_servicio %}
+    <h3 style="margin-top:24px">Qué se vende más</h3>
+    {% for nombre, centavos in caja.por_servicio[:6] %}
+      <div class="card entre">
+        <strong>{{ nombre }}</strong>
+        <span class="precio nowrap">{{ centavos|mxn }}</span>
+      </div>
+    {% endfor %}
+  {% endif %}
+
+  {% if not caja.total_centavos %}
+    <div class="vacio">Nada cobrado en este periodo.</div>
+  {% endif %}
+
+  {# --- Almacén --- #}
+  <h2 style="margin-top:32px">Almacén</h2>
+  <div class="card metrica" style="margin-bottom:14px">
+    <div class="numero" style="font-size:26px">{{ valor_almacen|mxn }}</div>
+    <div class="rotulo">Valor actual, al costo</div>
+  </div>
+
+  {% if bajo_minimo %}
+    <h3>Hay que resurtir</h3>
+    {% for p in bajo_minimo %}
+      <div class="card entre">
+        <div>
+          <strong>{{ p.nombre }}</strong>
+          <div class="meta">mínimo {{ p.stock_minimo }} {{ p.unidad }}</div>
+        </div>
+        <span class="pill pill-rojo nowrap">{{ p.stock_actual }} {{ p.unidad }}</span>
+      </div>
+    {% endfor %}
+  {% endif %}
+
+  <a href="{{ url_for('reportes.historial') }}" class="btn btn-negro btn-bloque"
+     style="margin-top:28px">Ver historial completo &rarr;</a>
+{% endblock %}

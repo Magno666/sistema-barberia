@@ -1,0 +1,88 @@
+{% extends "interno.html" %}
+{% block titulo %}{{ 'Editar' if objetivo else 'Alta de' }} usuario{% endblock %}
+
+{% block contenido %}
+  <a href="{{ url_for('equipo.inicio') }}" class="btn-circulo" style="margin-bottom:16px">&larr;</a>
+  <h1>{{ 'Editar usuario' if objetivo else 'Alta de usuario' }}</h1>
+
+  <form method="post" class="card">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <div class="campo">
+      <label for="nombre">Nombre</label>
+      <input type="text" id="nombre" name="nombre" required
+             value="{{ objetivo.nombre if objetivo else '' }}">
+    </div>
+
+    {% if not objetivo %}
+      <div class="campo">
+        <label for="usuario">Usuario <span class="meta">(con esto entra)</span></label>
+        <input type="text" id="usuario" name="usuario" required
+               autocapitalize="none" autocorrect="off" spellcheck="false"
+               placeholder="chava">
+        <div class="ayuda">Corto y sin espacios: lo teclean desde el celular.</div>
+      </div>
+    {% else %}
+      <div class="campo">
+        <label>Usuario</label>
+        <input type="text" value="{{ objetivo.usuario }}" disabled>
+        <div class="ayuda">El nombre de usuario no se cambia: sus movimientos ya apuntan a él.</div>
+      </div>
+    {% endif %}
+
+    <div class="dos-columnas">
+      <div class="campo">
+        <label for="puesto">Puesto</label>
+        <input type="text" id="puesto" name="puesto"
+               value="{{ objetivo.puesto if objetivo else 'Peluquero-barbero' }}">
+      </div>
+      <div class="campo">
+        <label for="telefono">Teléfono <span class="meta">(opcional)</span></label>
+        <input type="tel" id="telefono" name="telefono"
+               value="{{ objetivo.telefono or '' if objetivo else '' }}">
+      </div>
+    </div>
+
+    <div class="campo">
+      <label for="rol">Rol</label>
+      {% if objetivo and objetivo.id == usuario.id %}
+        <input type="text" value="{{ etiquetas.get(objetivo.rol, objetivo.rol) }}" disabled>
+        <div class="ayuda">No puedes cambiarte el rol a ti mismo.</div>
+      {% else %}
+        <select id="rol" name="rol">
+          {% for r in roles %}
+            <option value="{{ r }}" {{ 'selected' if objetivo and objetivo.rol == r }}>
+              {{ etiquetas.get(r, r) }}
+            </option>
+          {% endfor %}
+        </select>
+        <div class="ayuda">
+          El barbero registra movimientos y cuenta, pero <strong>no ve dinero</strong>
+          ni los reportes de fugas.
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="campo">
+      <label for="password">
+        {{ 'Nueva contraseña' if objetivo else 'Contraseña' }}
+        {% if objetivo %}<span class="meta">(déjala vacía para no cambiarla)</span>{% endif %}
+      </label>
+      <input type="password" id="password" name="password"
+             {{ 'required' if not objetivo }} autocomplete="new-password">
+      <div class="ayuda">
+        Se la vas a mandar por WhatsApp y la va a teclear en un celular.
+        Sugerida, sin letras que se confundan (nada de <code>I</code> con
+        <code>l</code> ni <code>O</code> con <code>0</code>):
+        <button type="button" class="btn btn-linea btn-chico" style="margin-top:6px"
+                onclick="document.getElementById('password').type='text';
+                         document.getElementById('password').value='{{ sugerida }}';">
+          usar <code>{{ sugerida }}</code>
+        </button>
+      </div>
+    </div>
+
+    <button class="btn btn-negro btn-bloque" type="submit">
+      {{ 'Guardar cambios' if objetivo else 'Dar de alta' }}
+    </button>
+  </form>
+{% endblock %}

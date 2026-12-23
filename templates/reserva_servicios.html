@@ -1,0 +1,42 @@
+{% extends "reserva_wizard.html" %}
+{% set atras = url_for('reservas.portada') %}
+{% block titulo %}Servicios · {{ ajustes.nombre }}{% endblock %}
+{% block encabezado %}Seleccionar servicios{% endblock %}
+
+{% block opciones %}
+  {% if not servicios %}
+    <div class="vacio">Todavía no hay servicios cargados.</div>
+  {% endif %}
+
+  {% for s in servicios %}
+    <form method="post" action="{{ url_for('reservas.alternar_servicio', sid=s.id) }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <button type="submit" class="card-sel {{ 'activa' if s.id in elegidos }}">
+        {% if s.foto %}
+          <img class="miniatura" src="{{ url_for('static', filename='uploads/' ~ s.foto) }}" alt="">
+        {% endif %}
+        <div class="crece">
+          <div class="titulo-servicio">{{ s.nombre }}</div>
+          <div class="meta">{{ s.meta_texto }}</div>
+          {% if s.descripcion %}<div class="meta">{{ s.descripcion }}</div>{% endif %}
+          <div class="precio" style="margin-top:12px">{{ s.precio_centavos|mxn }}</div>
+        </div>
+        <span class="chip-mas">{{ '✓' if s.id in elegidos else '+' }}</span>
+      </button>
+    </form>
+  {% endfor %}
+{% endblock %}
+
+{% block continuar %}
+  {# Sin servicios elegidos no es un enlace, es un botón apagado. Se pinta
+     como <span> en vez de <a> para que no se pueda tocar de ninguna forma:
+     un `onclick="return false"` lo esquiva cualquiera abriendo en pestaña
+     nueva, y además obligaba a marcar el atributo como |safe. #}
+  {% if resumen.servicios %}
+    <a href="{{ url_for('reservas.profesional') }}"
+       class="btn btn-negro btn-bloque" style="margin-top:20px">Continuar &rarr;</a>
+  {% else %}
+    <span class="btn btn-negro btn-bloque off" style="margin-top:20px"
+          aria-disabled="true">Continuar &rarr;</span>
+  {% endif %}
+{% endblock %}

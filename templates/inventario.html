@@ -1,0 +1,87 @@
+{% extends "interno.html" %}
+{% block titulo %}Inventario · {{ ajustes.nombre }}{% endblock %}
+
+{% block contenido %}
+  <div class="entre" style="margin-bottom:20px">
+    <h1 style="margin:0">Inventario</h1>
+    {% if usuario.es_dueno %}
+      <a href="{{ url_for('inventario.nuevo') }}" class="btn btn-negro btn-chico nowrap">+ Producto</a>
+    {% endif %}
+  </div>
+
+  {% if a_ciegas %}
+    <div class="aviso aviso-ok">
+      Hay un <strong>conteo abierto</strong>. Mientras dure no se muestran las
+      existencias: la idea es que cuentes lo que hay en el estante, no que
+      copies lo que dice el sistema. Puedes seguir registrando movimientos
+      con normalidad.
+    </div>
+  {% endif %}
+
+  <div class="rejilla" style="margin-bottom:24px">
+    <div class="card metrica">
+      <div class="numero">{{ productos|length }}</div>
+      <div class="rotulo">Productos</div>
+    </div>
+    {% if not a_ciegas %}
+      <div class="card metrica">
+        <div class="numero" style="color:{{ 'var(--rojo)' if bajo_minimo else 'inherit' }}">
+          {{ bajo_minimo|length }}
+        </div>
+        <div class="rotulo">Bajo mínimo</div>
+      </div>
+    {% endif %}
+    {% if valor_centavos is not none %}
+      <div class="card metrica" style="grid-column: span 2">
+        <div class="numero">{{ valor_centavos|mxn }}</div>
+        <div class="rotulo">Valor del almacén (al costo)</div>
+      </div>
+    {% endif %}
+  </div>
+
+  {% if conteo_abierto %}
+    <a class="card banner" href="{{ url_for('inventario.conteo_detalle', cid=conteo_abierto.id) }}">
+      <strong>Hay un conteo abierto</strong>
+      <div class="meta">Lo abrió {{ conteo_abierto.abierto_por.nombre }}
+        el {{ conteo_abierto.abierto_en|fecha }} · toca para seguir contando &rarr;</div>
+    </a>
+  {% else %}
+    <a class="card banner" href="{{ url_for('inventario.conteo') }}">
+      <strong>Conteo físico</strong>
+      <div class="meta">Cuenta lo que hay de verdad y descubre cuánto falta &rarr;</div>
+    </a>
+  {% endif %}
+
+  <h2 style="margin-top:28px">Productos</h2>
+  {% if not productos %}
+    <div class="vacio">
+      <p>Todavía no hay productos.</p>
+      {% if usuario.es_dueno %}
+        <a href="{{ url_for('inventario.nuevo') }}" class="btn btn-negro">Dar de alta el primero</a>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  {% for p in productos %}
+    <a class="card card-enlace" href="{{ url_for('inventario.detalle', pid=p.id) }}">
+      <div class="fila">
+        {% if p.foto %}
+          <img class="miniatura" src="{{ url_for('static', filename='uploads/' ~ p.foto) }}" alt="">
+        {% endif %}
+        <div class="crece">
+          <strong>{{ p.nombre }}</strong>
+          <div class="meta">{{ p.categoria }}
+            {% if usuario.ve_dinero %} · costo {{ p.precio_compra_centavos|mxn }}{% endif %}
+          </div>
+        </div>
+        {% if a_ciegas %}
+          <span class="pill pill-gris nowrap">en conteo</span>
+        {% else %}
+          <span class="pill {{ 'pill-rojo' if p.stock_bajo else 'pill-verde' }} nowrap">
+            {{ p.stock_actual }} {{ p.unidad }}
+          </span>
+        {% endif %}
+      </div>
+    </a>
+  {% endfor %}
+{% endblock %}

@@ -1,0 +1,10 @@
+# Fijadas: rehacer el venv en el servidor no puede traerse un salto mayor.
+# SQLAlchemy va explícito porque Flask-SQLAlchemy sólo pide ">=2.0.16" y sin
+# esta línea el servidor se traía la que hubiera salido.
+Flask==3.1.3
+Flask-SQLAlchemy==3.1.1
+SQLAlchemy==2.0.52
+Werkzeug==3.1.8
+gunicorn==26.2.0
+qrcode==8.2
+pillow==12.3.0

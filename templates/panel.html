@@ -1,0 +1,144 @@
+{% extends "interno.html" %}
+{% block titulo %}Inicio · {{ ajustes.nombre }}{% endblock %}
+
+{% block contenido %}
+  <h1>Hola, {{ usuario.nombre.split()[0] }}</h1>
+
+  {# --- Lo de hoy: es a lo que se abre la app --- #}
+  <h2>{{ hoy|fecha_larga }}</h2>
+  {% if not citas_hoy %}
+    <div class="card meta">
+      {% if usuario.es_dueno %}Ninguna cita hoy.{% else %}No tienes citas hoy.{% endif %}
+    </div>
+  {% endif %}
+  {% for c in citas_hoy %}
+    <a class="card card-enlace entre" href="{{ url_for('agenda.inicio') }}">
+      <div class="crece">
+        <strong>{{ c.inicio|hora }}</strong> · {{ c.cliente.nombre }}
+        <div class="meta">
+          {{ c.servicios|map(attribute='servicio.nombre')|join(' + ') }}
+          {% if usuario.es_dueno and c.barbero %} · {{ c.barbero.nombre }}{% endif %}
+        </div>
+      </div>
+      <span class="precio nowrap">{{ c.total_centavos|mxn }}</span>
+    </a>
+  {% endfor %}
+
+  {# --- Citas sin cerrar: dinero que entró y no está en ningún lado --- #}
+  {% if pendientes %}
+    <a class="card banner" href="{{ url_for('agenda.inicio') }}"
+       style="background:var(--rojo-suave); border-color:var(--rojo)">
+      <strong>{{ pendientes|length }} cita(s) sin cobrar</strong>
+      <div class="meta">Ya pasaron y nadie las cerró &rarr;</div>
+    </a>
+  {% endif %}
+
+  <a class="card card-sel card-enlace" href="{{ url_for('agenda.mostrador') }}"
+     style="margin-top:12px">
+    <span class="crece">
+      <strong style="font-size:16px">Cobrar sin cita</strong>
+      <div class="meta">Llegó de mostrador, se le atendió</div>
+    </span>
+    <span class="opcion-flecha">&rsaquo;</span>
+  </a>
+
+  {# --- Lo que el dueño quiere ver de un vistazo --- #}
+  {% if fugas is not none %}
+    <h2 style="margin-top:30px">Control</h2>
+    <a class="card metrica card-enlace" href="{{ url_for('reportes.inicio', rango='hoy') }}"
+       style="margin-bottom:12px">
+      <div class="numero">{{ corte_hoy.total_centavos|mxn }}</div>
+      <div class="rotulo">Cobrado hoy · {{ corte_hoy.citas_cobradas }} servicios
+        y {{ corte_hoy.piezas }} productos</div>
+    </a>
+    <div class="rejilla">
+      <a class="card metrica card-enlace" href="{{ url_for('reportes.inicio') }}"
+         style="grid-column: span 2">
+        <div class="numero" style="color:{{ 'var(--rojo)' if fugas.total_centavos else 'var(--verde)' }}">
+          {{ fugas.total_centavos|mxn }}
+        </div>
+        <div class="rotulo">Producto perdido (histórico)</div>
+      </a>
+      <div class="card metrica">
+        <div class="numero" style="color:{{ 'var(--rojo)' if stock_bajo else 'inherit' }}">
+          {{ stock_bajo|length }}
+        </div>
+        <div class="rotulo">Stock bajo</div>
+      </div>
+      <div class="card metrica">
+        <div class="numero">{{ total_barberos }}</div>
+        <div class="rotulo">En el equipo</div>
+      </div>
+    </div>
+  {% else %}
+    <div class="rejilla" style="margin-top:26px">
+      <div class="card metrica">
+        <div class="numero">{{ total_productos }}</div>
+        <div class="rotulo">Productos</div>
+      </div>
+      <div class="card metrica">
+        <div class="numero" style="color:{{ 'var(--rojo)' if stock_bajo else 'inherit' }}">
+          {{ stock_bajo|length }}
+        </div>
+        <div class="rotulo">Stock bajo</div>
+      </div>
+    </div>
+  {% endif %}
+
+  {% if stock_bajo %}
+    <h2 style="margin-top:30px">Se está acabando</h2>
+    {% for p in stock_bajo %}
+      <a class="card card-enlace entre" href="{{ url_for('inventario.detalle', pid=p.id) }}">
+        <div>
+          <strong>{{ p.nombre }}</strong>
+          <div class="meta">Mínimo: {{ p.stock_minimo }} {{ p.unidad }}</div>
+        </div>
+        <span class="pill pill-rojo nowrap">{{ p.stock_actual }} {{ p.unidad }}</span>
+      </a>
+    {% endfor %}
+  {% endif %}
+
+  {# --- Administración: se toca poco, por eso no ocupa pestaña --- #}
+  {% if usuario.es_dueno %}
+    <h2 style="margin-top:30px">Administración</h2>
+    {% if not ajustes.logo %}
+      <a class="card banner" href="{{ url_for('negocio.inicio') }}">
+        <strong>Falta tu logo</strong>
+        <div class="meta">Mientras tanto se ven tus iniciales. Súbelo y aparece
+          al instante en la pantalla que ve el cliente &rarr;</div>
+      </a>
+    {% endif %}
+    <a class="card card-enlace entre" href="{{ url_for('equipo.inicio') }}">
+      <div><strong>Equipo</strong><div class="meta">Alta y baja de barberos</div></div>
+      <span class="meta">&rarr;</span>
+    </a>
+    <a class="card card-enlace entre" href="{{ url_for('negocio.inicio') }}">
+      <div><strong>Mi negocio</strong><div class="meta">Datos, horario, galería y QR</div></div>
+      <span class="meta">&rarr;</span>
+    </a>
+    <a class="card card-enlace entre" href="{{ url_for('reservas.portada') }}">
+      <div><strong>Ver el sitio</strong><div class="meta">Lo que ve el cliente al escanear el QR</div></div>
+      <span class="meta">&rarr;</span>
+    </a>
+  {% endif %}
+
+  {# --- Quién eres y qué puedes --- #}
+  <h2 style="margin-top:30px">Tu sesión</h2>
+  <div class="card fila">
+    <span class="avatar avatar-lg">{{ usuario.iniciales }}</span>
+    <div class="crece">
+      <strong>{{ usuario.nombre }}</strong>
+      <div class="meta">{{ usuario.puesto }}</div>
+    </div>
+    <span class="pill {{ 'pill-violeta' if usuario.es_dios else ('pill-verde' if usuario.es_dueno else 'pill-gris') }}">
+      {{ usuario.etiqueta_rol }}
+    </span>
+  </div>
+  <p class="meta" style="margin-top:12px">
+    {% if usuario.es_dueno %}
+      Ves todo: movimientos de todos los barberos, reportes y discrepancias.
+    {% else %}
+      Puedes registrar movimientos y ventas. Cada uno queda firmado con tu nombre.
+    {% endif %}
+  </p>
+{% endblock %}

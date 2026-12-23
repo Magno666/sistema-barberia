@@ -1,0 +1,48 @@
+{% extends "interno.html" %}
+{% block titulo %}Conteo físico · {{ ajustes.nombre }}{% endblock %}
+
+{% block contenido %}
+  <a href="{{ url_for('inventario.inicio') }}" class="btn-circulo" style="margin-bottom:16px">&larr;</a>
+  <h1>Conteo físico</h1>
+  <p class="meta" style="margin-top:-14px; margin-bottom:22px">
+    Un inventario siempre cuadra consigo mismo. La verdad no está en la base,
+    está en el estante.
+  </p>
+
+  {% if abierto %}
+    <a class="card banner" href="{{ url_for('inventario.conteo_detalle', cid=abierto.id) }}">
+      <strong>Conteo #{{ abierto.id }} en curso</strong>
+      <div class="meta">Abierto por {{ abierto.abierto_por.nombre }}
+        el {{ abierto.abierto_en|fecha }} &rarr;</div>
+    </a>
+  {% elif usuario.es_dueno %}
+    <form method="post" class="card">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <h3>Abrir un conteo nuevo</h3>
+      <div class="campo">
+        <label for="nota">Nota <span class="meta">(opcional)</span></label>
+        <input type="text" id="nota" name="nota" placeholder="Conteo de fin de mes">
+      </div>
+      <button class="btn btn-negro btn-bloque" type="submit">Abrir conteo</button>
+    </form>
+  {% else %}
+    <div class="vacio">No hay ningún conteo abierto. El dueño lo abre.</div>
+  {% endif %}
+
+  {% if cerrados %}
+    <h2 style="margin-top:32px">Conteos anteriores</h2>
+    {% for c in cerrados %}
+      <a class="card card-enlace entre" href="{{ url_for('inventario.conteo_detalle', cid=c.id) }}">
+        <div>
+          <strong>Conteo #{{ c.id }}</strong>
+          <div class="meta">{{ c.cerrado_en|fecha }} · cerró {{ c.cerrado_por.nombre }}</div>
+        </div>
+        {% if usuario.ve_dinero %}
+          <span class="pill {{ 'pill-rojo' if c.faltante_centavos else 'pill-verde' }} nowrap">
+            {{ ('−' ~ c.faltante_centavos|mxn) if c.faltante_centavos else 'Cuadró' }}
+          </span>
+        {% endif %}
+      </a>
+    {% endfor %}
+  {% endif %}
+{% endblock %}

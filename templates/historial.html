@@ -1,0 +1,68 @@
+{% extends "interno.html" %}
+{% block titulo %}Historial · {{ ajustes.nombre }}{% endblock %}
+
+{% block contenido %}
+  <a href="{{ url_for('reportes.inicio') }}" class="btn-circulo" style="margin-bottom:16px">&larr;</a>
+  <h1>Historial</h1>
+  <p class="meta" style="margin-top:-14px; margin-bottom:18px">
+    Todo lo que se movió, con quién y cuándo. No se puede editar ni borrar.
+  </p>
+
+  <form method="get" class="card" style="margin-bottom:18px">
+    <div class="dos-columnas">
+      <div class="campo">
+        <label for="usuario">Quién</label>
+        <select id="usuario" name="usuario">
+          <option value="">Todos</option>
+          {% for u in usuarios %}
+            <option value="{{ u.id }}" {{ 'selected' if filtro_usuario == u.id }}>{{ u.nombre }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="campo">
+        <label for="tipo">Qué</label>
+        <select id="tipo" name="tipo">
+          <option value="">Todo</option>
+          {% for t in tipos %}
+            <option value="{{ t }}" {{ 'selected' if filtro_tipo == t }}>{{ etiquetas.get(t, t) }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="campo">
+      <label for="rango">Cuándo</label>
+      <select id="rango" name="rango">
+        {% for clave, (etiqueta, _) in rangos.items() %}
+          <option value="{{ clave }}" {{ 'selected' if rango == clave }}>{{ etiqueta }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button class="btn btn-negro btn-bloque" type="submit">Filtrar</button>
+  </form>
+
+  {% if not movimientos %}
+    <div class="vacio">Nada en este periodo con esos filtros.</div>
+  {% endif %}
+
+  {% for m in movimientos %}
+    <div class="card linea-mov">
+      <div class="entre">
+        <div class="crece">
+          <span class="pill {{ 'pill-rojo' if m.es_perdida else ('pill-verde' if m.delta > 0 else 'pill-gris') }}">
+            {{ etiquetas.get(m.tipo, m.tipo) }}
+          </span>
+          <strong style="margin-left:8px">{{ m.producto.nombre }}</strong>
+        </div>
+        <strong class="nowrap">{{ '+' if m.delta > 0 else '' }}{{ m.delta }}</strong>
+      </div>
+      <div class="meta" style="margin-top:6px">
+        <strong>{{ m.usuario.nombre }}</strong> · {{ m.creado_en|fecha }}
+        · {{ m.stock_antes }} &rarr; {{ m.stock_despues }}
+        {% if m.es_perdida %}
+          · <span style="color:var(--rojo)">−{{ m.valor_centavos|mxn }}</span>
+        {% endif %}
+      </div>
+      {% if m.motivo %}<div class="meta" style="margin-top:4px">“{{ m.motivo }}”</div>{% endif %}
+    </div>
+  {% endfor %}
+{% endblock %}

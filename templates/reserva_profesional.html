@@ -1,0 +1,41 @@
+{% extends "reserva_wizard.html" %}
+{% import "iconos.html" as ico %}
+{% set atras = url_for('reservas.servicios') %}
+{% block titulo %}Profesional · {{ ajustes.nombre }}{% endblock %}
+{% block encabezado %}Seleccionar profesional{% endblock %}
+
+{% block opciones %}
+  <form method="post" action="{{ url_for('reservas.elegir_profesional', barbero='cualquiera') }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <button type="submit" class="card-sel {{ 'activa' if elegido is none }}">
+      <span class="opcion-ico" style="width:52px;height:52px">{{ ico.barajar() }}</span>
+      <div class="crece">
+        <div class="titulo-servicio">Cualquier profesional</div>
+        <div class="meta">Máxima disponibilidad</div>
+      </div>
+      <span class="btn btn-linea btn-chico nowrap">Seleccionar</span>
+    </button>
+  </form>
+
+  {% for b in barberos %}
+    <form method="post" action="{{ url_for('reservas.elegir_profesional', barbero=b.id) }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <button type="submit" class="card-sel {{ 'activa' if elegido == b.id }}">
+        <span class="avatar avatar-lg">{{ b.iniciales }}</span>
+        <div class="crece">
+          <div class="titulo-servicio">{{ b.nombre }}</div>
+          <div class="meta">{{ b.puesto }}</div>
+        </div>
+        {% if elegido == b.id %}
+          <span class="chip-mas">✓</span>
+        {% else %}
+          <span class="btn btn-linea btn-chico nowrap">Seleccionar</span>
+        {% endif %}
+      </button>
+    </form>
+  {% endfor %}
+
+  {% if not barberos %}
+    <div class="vacio">Todavía no hay barberos dados de alta.</div>
+  {% endif %}
+{% endblock %}

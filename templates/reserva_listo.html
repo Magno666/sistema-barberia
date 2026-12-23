@@ -1,0 +1,42 @@
+{% extends "base_publico.html" %}
+{% import "iconos.html" as ico %}
+{% block titulo %}Cita confirmada · {{ ajustes.nombre }}{% endblock %}
+
+{% block cuerpo %}
+<main class="contenedor-medio" style="text-align:center">
+  <div class="palomita">{{ ico.escudo() }}</div>
+  <h1>Listo, {{ cita.cliente.nombre.split()[0] }}</h1>
+  <p class="meta" style="margin-top:-14px">Tu cita quedó apartada.</p>
+
+  <div class="card" style="text-align:left; margin-top:24px">
+    <p class="dato">{{ ico.calendario() }} {{ cita.inicio|fecha_larga }}</p>
+    <p class="dato">{{ ico.reloj() }} {{ cita.inicio|hora }}–{{ cita.fin|hora }}</p>
+    {% if cita.barbero %}
+      <p class="dato">{{ ico.tijeras() }} Con {{ cita.barbero.nombre }}</p>
+    {% endif %}
+    <div class="divisor"></div>
+    {% for cs in cita.servicios %}
+      <div class="entre" style="margin-bottom:8px">
+        <span>{{ cs.servicio.nombre }}</span>
+        <span class="nowrap">{{ cs.precio_centavos|mxn }}</span>
+      </div>
+    {% endfor %}
+    <div class="divisor"></div>
+    <div class="entre"><strong>Total</strong><strong>{{ cita.total_centavos|mxn }}</strong></div>
+  </div>
+
+  {% if ajustes.direccion %}
+    <div class="contacto" style="justify-content:center; margin-top:20px">
+      <p style="justify-content:center">{{ ico.pin() }} {{ ajustes.direccion }}</p>
+    </div>
+  {% endif %}
+  {% if ajustes.whatsapp %}
+    <a class="btn btn-linea btn-bloque" style="margin-top:16px"
+       href="https://wa.me/{{ ajustes.whatsapp|replace(' ', '')|replace('+', '') }}">
+      Escribir por WhatsApp
+    </a>
+  {% endif %}
+  <a class="btn btn-negro btn-bloque" style="margin-top:12px"
+     href="{{ url_for('reservas.portada') }}">Volver al inicio</a>
+</main>
+{% endblock %}
